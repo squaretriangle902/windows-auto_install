@@ -6,6 +6,9 @@
 # Метка тома флешки: по ней deploy_to_usb.py находит цель, если не указан --drive.
 # Проверить: Get-Volume | ft DriveLetter,FileSystemLabel
 MediaLabel = "Win11_26H2"
+# Метка загрузочного раздела схемы Rufus UEFI:NTFS (1 МБ, FAT). Туда кладётся
+# вторая копия autounattend.xml: часть прошивок ищет answer-файл именно там.
+BootPartitionLabel = "RUFUS_BOOT"
 
 # ===== windowsPE: разметка и образ =====
 # ВНИМАНИЕ: диск с этим номером будет полностью очищен (WillWipeDisk).

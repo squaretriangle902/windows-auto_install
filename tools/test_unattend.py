@@ -33,6 +33,10 @@ TOKEN_RE = re.compile(r"\{\{[A-Za-z]+\}\}")
 # XML-манифест лежит в метаданных ресурса в хвосте WIM, поэтому читаем только хвост
 WIM_MANIFEST_TAIL = 4 * 1024 * 1024
 
+DRIVE_REMOVABLE = 2
+DEFAULT_BOOT_LABEL = "RUFUS_BOOT"
+BOOT_VOLUME_MAX_BYTES = 64 * 1024 * 1024
+
 REQUIRED_NODES = (
     (
         "WillWipeDisk",
@@ -147,6 +151,80 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+@functools.lru_cache(maxsize=1)
+def _kernel32() -> ctypes.WinDLL:
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+    kernel32.GetDriveTypeW.restype = ctypes.c_uint
+    kernel32.GetVolumeInformationW.argtypes = [
+        ctypes.c_wchar_p,
+        ctypes.c_wchar_p,
+        ctypes.c_uint,
+        ctypes.POINTER(ctypes.c_uint),
+        ctypes.POINTER(ctypes.c_uint),
+        ctypes.POINTER(ctypes.c_uint),
+        ctypes.c_wchar_p,
+        ctypes.c_uint,
+    ]
+    kernel32.GetVolumeInformationW.restype = ctypes.c_int
+    kernel32.GetDiskFreeSpaceExW.argtypes = [
+        ctypes.c_wchar_p,
+        ctypes.POINTER(ctypes.c_ulonglong),
+        ctypes.POINTER(ctypes.c_ulonglong),
+        ctypes.POINTER(ctypes.c_ulonglong),
+    ]
+    kernel32.GetDiskFreeSpaceExW.restype = ctypes.c_int
+    return kernel32
+
+
+def find_boot_partition(media_root: Path, label: str = DEFAULT_BOOT_LABEL) -> Path | None:
+    """Маленький FAT-раздел схемы Rufus UEFI:NTFS, если он есть."""
+    if os.name != "nt":
+        return None
+    kernel32 = _kernel32()
+    media = str(media_root).rstrip("\\").casefold()
+    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        root = f"{letter}:\\"
+        if kernel32.GetDriveTypeW(root) != DRIVE_REMOVABLE:
+            continue
+        name = ctypes.create_unicode_buffer(261)
+        file_system = ctypes.create_unicode_buffer(261)
+        if not kernel32.GetVolumeInformationW(root, name, 261, None, None, None, file_system, 261):
+            continue
+        if root.rstrip("\\").casefold() == media:
+            continue
+        if label and name.value.casefold() == label.casefold():
+            return Path(root)
+        total = ctypes.c_ulonglong()
+        kernel32.GetDiskFreeSpaceExW(root, None, ctypes.byref(total), None)
+        if file_system.value.upper().startswith("FAT") and total.value <= BOOT_VOLUME_MAX_BYTES:
+            return Path(root)
+    return None
+
+
+def check_boot_partition(
+    report: Reporter, media_root: Path, answer_file: Path, override: Path | None
+) -> None:
+    """Вторая копия answer-файла на загрузочном разделе — на ней спотыкаются прошивки."""
+    partition = override if override is not None else find_boot_partition(media_root)
+    if partition is None:
+        return
+
+    deployed = partition / "autounattend.xml"
+    if not deployed.is_file():
+        report.warn(
+            f"В загрузочном разделе {partition} нет autounattend.xml — на части прошивок "
+            "Setup начнётся с экрана выбора языка (запустите tools/deploy_to_usb.py)"
+        )
+    elif sha256(deployed) == sha256(answer_file):
+        report.ok(f"autounattend.xml есть и в загрузочном разделе {partition}")
+    else:
+        report.warn(
+            f"autounattend.xml в загрузочном разделе {partition} устарел — "
+            "запустите tools/deploy_to_usb.py"
+        )
 
 
 def check_answer(report: Reporter, document: ET.Element, raw: str) -> None:
@@ -273,7 +351,14 @@ def check_image_index(report: Reporter, document: ET.Element, install_wim: Path)
             report.error(f'ImageName "{image_name}" отсутствует в install.wim')
 
 
-def check_media(report: Reporter, document: ET.Element, raw: str, answer_file: Path, drive: str) -> None:
+def check_media(
+    report: Reporter,
+    document: ET.Element,
+    raw: str,
+    answer_file: Path,
+    drive: str,
+    boot_partition: Path | None = None,
+) -> None:
     media_root = Path(drive.strip().rstrip(":\\") + ":\\")
     print()
     print(f"Медиа: {media_root}")
@@ -315,6 +400,8 @@ def check_media(report: Reporter, document: ET.Element, raw: str, answer_file: P
     else:
         report.warn("SetupComplete.cmd не найден на флешке — payload не развёрнут")
 
+    check_boot_partition(report, media_root, answer_file, boot_partition)
+
 
 def _configure_console() -> None:
     """Кириллица в выводе: на консоли Windows уже UTF-8, а в пайпе — кодировка локали.
@@ -345,6 +432,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--drive",
         default="",
         help="буква диска для сверки с медиа, например E",
+    )
+    parser.add_argument(
+        "--boot-partition",
+        type=Path,
+        default=None,
+        help="загрузочный раздел для проверки копии answer-файла (по умолчанию — автоопределение)",
     )
     return parser.parse_args(argv)
 
@@ -380,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     check_answer(report, document, raw)
 
     if args.drive:
-        check_media(report, document, raw, args.answer, args.drive)
+        check_media(report, document, raw, args.answer, args.drive, args.boot_partition)
 
     print()
     print(f"Итог: ошибок {report.errors}, предупреждений {report.warnings}")

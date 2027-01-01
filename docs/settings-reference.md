@@ -13,6 +13,7 @@
 | Ключ | Токен | Значение по умолчанию | Комментарий |
 |---|---|---|---|
 | `MediaLabel` | — | `Win11_26H2` | Метка тома флешки для авто-поиска цели деплоя |
+| `BootPartitionLabel` | — | `RUFUS_BOOT` | Метка загрузочного FAT-раздела Rufus, куда кладётся вторая копия answer-файла |
 | `DiskNumber` | `{{DiskNumber}}` | `0` | Номер диска, который будет **полностью очищен** |
 | `ImageIndex` | `{{ImageIndex}}` | `6` | Редакция из `sources\install.wim` (см. таблицу ниже) |
 | `ProductKey` | `{{ProductKey}}` | `VK7JG-NPHTM-C97JM-9MPGT-3V66T` | Generic-ключ: задаёт редакцию, не активирует |

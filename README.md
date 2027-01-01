@@ -92,6 +92,12 @@ python tools\deploy_to_usb.py
 <флешка>\$WinPEDriver$\*                         <- payload\winpe-drivers\    (драйверы для WinPE)
 ```
 
+Если флешка сделана Rufus по схеме **UEFI:NTFS**, `autounattend.xml` кладётся
+ещё и в корень маленького FAT-раздела с меткой `RUFUS_BOOT`: часть прошивок
+ищет answer-файл только на загрузочном разделе и без этой копии начинает
+установку с экрана выбора языка. Метка задаётся ключом `BootPartitionLabel`
+в `config/settings.toml`, отключается флагом `--no-boot-copy`.
+
 `$OEM$\$$\` копируется в `%windir%`, `$OEM$\$1\` — в корень системного диска.
 Пустые каталоги в git не хранятся, поэтому в `payload/winpe-drivers/` и
 `payload/oem/$1/Drivers/` лежат только заглушки `.gitkeep` — деплой их

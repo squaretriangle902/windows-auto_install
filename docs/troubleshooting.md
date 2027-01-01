@@ -10,6 +10,37 @@
 - Секции в файле с атрибутом `pass="disabled"` не применяются — частая ошибка
   при копировании чужих конфигов.
 
+## Первый экран — «Select language settings», хотя answer-файл на флешке есть
+
+Симптом: файл лежит в корне медиа (`dir E:\autounattend.xml` его видит,
+XML валидный), но Setup всё равно спрашивает язык и формат времени.
+
+- Причина — схема Rufus **UEFI:NTFS**: на флешке два раздела (NTFS с медиа
+  и 1-МБ FAT `RUFUS_BOOT` с драйвером UEFI:NTFS), и часть прошивок ищет
+  `autounattend.xml` только на загрузочном разделе.
+- Начиная с этого коммита `deploy_to_usb.py` кладёт файл в **оба** раздела
+  (метка — `BootPartitionLabel` в `config/settings.toml`). Проверить:
+  ```powershell
+  python tools\test_unattend.py --drive E
+  ```
+  Должно быть `[ok] autounattend.xml есть и в загрузочном разделе D:\`.
+- Явно указать раздел или отказаться от второй копии:
+  ```powershell
+  python tools\deploy_to_usb.py --drive E --boot-partition D:\
+  python tools\deploy_to_usb.py --drive E --no-boot-copy
+  ```
+- Если экран языка всё равно появился — можно не пересобирать флешку, а
+  указать файл вручную: `Shift+F10`, затем
+  ```cmd
+  copy E:\autounattend.xml X:\autounattend.xml
+  X:\sources\setup.exe
+  ```
+  либо сразу `X:\sources\setup.exe /unattend:X:\autounattend.xml`
+  (параметр именно `/unattend:`, без `.xml` внутри имени).
+- `taskkill` в WinPE нет. Закрыть уже запущенный Setup без мыши:
+  `Alt+Tab` на его окно → `Alt+F4` → `Enter`.
+- Лог установщика: `findstr /i "unattend" X:\Windows\Panther\setupact.log`.
+
 ## «Windows cannot read the <ProductKey> setting» / установка не стартует
 
 - `UILanguage` не совпадает с языком медиа. Проверьте `sources\lang.ini`:
