@@ -22,6 +22,21 @@ Windows Registry Editor Version 5.00
 [HKEY_USERS\DefaultUser\Software\Policies\Microsoft\Windows\Explorer]
 "DisableSearchBoxSuggestions"=dword:00000001
 
+; ---------------------------------------------------------------------------
+; Content Delivery Manager: stop silent installs of promoted apps, the "finish
+; setting up your device" screen and tip notifications. These are per-user
+; values, so they reach every new profile through the DefaultUser hive.
+; Names are undocumented; the documented equivalent of the main switch is the
+; DisableWindowsConsumerFeatures policy in 10-tweaks.reg.
+[HKEY_USERS\DefaultUser\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager]
+"SilentInstalledAppsEnabled"=dword:00000000
+"PreInstalledAppsEnabled"=dword:00000000
+"OemPreInstalledAppsEnabled"=dword:00000000
+"PreInstalledAppsEverEnabled"=dword:00000000
+"SoftLandingEnabled"=dword:00000000
+"SubscribedContent-338389Enabled"=dword:00000000
+"RotatingLockScreenOverlayEnabled"=dword:00000000
+
 ; Drop the OneDrive autostart entry from new profiles. Kept last on purpose:
 ; if the Run key does not exist, only this section fails to import.
 [HKEY_USERS\DefaultUser\Software\Microsoft\Windows\CurrentVersion\Run]

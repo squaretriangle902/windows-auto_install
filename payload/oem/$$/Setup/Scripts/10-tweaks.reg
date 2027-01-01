@@ -31,3 +31,6 @@ Windows Registry Editor Version 5.00
 ; SetupComplete.cmd, so a new profile never sees OneDrive at all.
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\OneDrive]
 "DisableFileSyncNGSC"=dword:00000001
+; No "let us finish setting up your device" screen after feature updates
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent]
+"DisableSoftLanding"=dword:00000001
