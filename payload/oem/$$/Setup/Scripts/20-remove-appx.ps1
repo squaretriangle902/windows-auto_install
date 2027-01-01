@@ -1,35 +1,49 @@
-﻿<#
-    Removes a conservative set of inbox apps for all users.
+<#
+    Removes inbox apps listed below for all users.
     Runs as SYSTEM from SetupComplete.cmd during Windows Setup.
 
-    Edit $patterns below to taste; wildcards are supported.
-    Apps protected by policy cannot be removed and are skipped silently.
-    A log is written to %TEMP%\remove-appx.log and to setup-complete.log.
+    Package names are verified against Windows 11 build 26300 media.
+    Wildcards are supported. Non-removable packages are skipped and logged,
+    so a name mismatch never fails the installation.
+    Log: %TEMP%\remove-appx.log plus setup-complete.log.
 #>
 $ErrorActionPreference = 'Continue'
 
 $patterns = @(
+    # Communication and accounts
     'MSTeams*'                                # Microsoft Teams (consumer)
-    'Microsoft.MicrosoftTeams*'
+    'Microsoft.OutlookForWindows*'            # new Outlook
+    'Microsoft.Todos*'                        # Microsoft To Do
+    'Microsoft.YourPhone*'                    # Phone Link
+    'MicrosoftWindows.CrossDevice*'           # Mobile devices hub
+
+    # Media, news, entertainment
     'Clipchamp.Clipchamp*'
-    'Microsoft.BingNews*'
-    'Microsoft.BingWeather*'
-    'Microsoft.GetHelp*'
-    'Microsoft.Getstarted*'
-    'Microsoft.MicrosoftOfficeHub*'
+    'Microsoft.ZuneMusic*'                    # Media Player
+    'Microsoft.BingNews*'                     # Microsoft News
+    'Microsoft.BingWeather*'                  # Weather
+    'Microsoft.BingSearch*'                   # Bing search integration
+    'MicrosoftWindows.Client.WebExperience*'  # Widgets
     'Microsoft.MicrosoftSolitaireCollection*'
-    'Microsoft.People*'
-    'Microsoft.SkypeApp*'
-    'Microsoft.WindowsFeedbackHub*'
-    'Microsoft.Xbox.TCUI*'
-    'Microsoft.XboxApp*'
+    'Microsoft.MicrosoftStickyNotes*'
+
+    # Xbox stack
+    'Microsoft.GamingApp*'
     'Microsoft.XboxGamingOverlay*'
+    'Microsoft.Xbox.TCUI*'
     'Microsoft.XboxIdentityProvider*'
     'Microsoft.XboxSpeechToTextOverlay*'
-    'Microsoft.YourPhone*'
-    'Microsoft.ZuneMusic*'
-    'Microsoft.ZuneVideo*'
-    'MicrosoftWindows.Client.WebExperience*'  # Widgets
+
+    # Utilities nobody asked for
+    'Microsoft.GetHelp*'
+    'Microsoft.PowerAutomateDesktop*'
+    'Microsoft.Windows.DevHome*'
+    'Microsoft.StartExperiencesApp*'
+    'Microsoft.StorePurchaseApp*'
+
+    # OneDrive stubs; the sync client itself is a per-user install
+    'Microsoft.OneDriveSync*'
+    'Microsoft.OneDrive.Photos*'
 )
 
 $log = Join-Path $env:TEMP 'remove-appx.log'
@@ -50,6 +64,10 @@ foreach ($pattern in $patterns) {
 
     Get-AppxPackage -AllUsers -Name $pattern -ErrorAction SilentlyContinue |
         ForEach-Object {
+            if ($_.NonRemovable) {
+                Add-Content -LiteralPath $log -Value ('skip non-removable : ' + $pattern)
+                return
+            }
             try {
                 Remove-AppxPackage -Package $_.PackageFullName -AllUsers -ErrorAction Stop
                 Add-Content -LiteralPath $log -Value ('removed : ' + $pattern)
