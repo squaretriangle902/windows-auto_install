@@ -1,0 +1,23 @@
+Windows Registry Editor Version 5.00
+
+; Per-user tweaks, applied to HKEY_USERS\DefaultUser by SetupComplete.cmd.
+; The DefaultUser hive is C:\Users\Default\NTUSER.DAT, so these values are
+; inherited by every new profile, including the built-in Administrator.
+; Nothing here touches machine-wide policy or the running system.
+
+; Visible file name extensions in Explorer
+[HKEY_USERS\DefaultUser\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]
+"HideFileExt"=dword:00000000
+
+; No "recently added apps" / "most used" tracking in the Start menu
+"Start_TrackProgs"=dword:00000000
+
+; Hide the Task View button from the taskbar
+"ShowTaskViewButton"=dword:00000000
+
+; Hide the Widgets button from the taskbar
+"TaskbarDa"=dword:00000000
+
+; No web (Bing) results in Start menu / Explorer search
+[HKEY_USERS\DefaultUser\Software\Policies\Microsoft\Windows\Explorer]
+"DisableSearchBoxSuggestions"=dword:00000001

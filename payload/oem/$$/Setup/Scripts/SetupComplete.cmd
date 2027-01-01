@@ -19,5 +19,18 @@ if exist "%SCRIPTS%20-remove-appx.ps1" (
     powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%SCRIPTS%20-remove-appx.ps1" >>"%SCRIPTS%setup-complete.log" 2>&1
 )
 
+rem --- Per-user tweaks: edit the DefaultUser hive so every new profile
+rem --- inherits them. The hive must be mounted and always unloaded again.
+if exist "%SCRIPTS%30-user-tweaks.reg" (
+    echo [%DATE% %TIME%] mount DefaultUser hive>>"%SCRIPTS%setup-complete.log"
+    reg.exe load HKU\DefaultUser "%SystemDrive%\Users\Default\NTUSER.DAT" >>"%SCRIPTS%setup-complete.log" 2>&1
+    if not errorlevel 1 (
+        reg.exe import "%SCRIPTS%30-user-tweaks.reg" >>"%SCRIPTS%setup-complete.log" 2>&1
+        reg.exe unload HKU\DefaultUser >>"%SCRIPTS%setup-complete.log" 2>&1
+    ) else (
+        echo [%DATE% %TIME%] WARN could not mount DefaultUser hive, user tweaks skipped>>"%SCRIPTS%setup-complete.log"
+    )
+)
+
 echo [%DATE% %TIME%] done>>"%SCRIPTS%setup-complete.log"
 endlocal

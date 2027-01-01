@@ -30,7 +30,7 @@ autounattend.template.xml  +  config/settings.psd1
 | `autounattend.template.xml` | Шаблон answer-файла с токенами `{{...}}`. Правки вносим сюда |
 | `config/settings.psd1` | Все изменяемые значения: диск, редакция, учётка, языки, часовой пояс |
 | `payload/oem/` | Доработки, копируемые в `sources\$OEM$` на медиа |
-| `payload/oem/$$/Setup/Scripts/` | `SetupComplete.cmd` + скрипты. `$$` → `%windir%` установленной системы |
+| `payload/oem/$$/Setup/Scripts/` | `SetupComplete.cmd` + `10-tweaks.reg` (HKLM), `20-remove-appx.ps1`, `30-user-tweaks.reg` (хайв DefaultUser). `$$` → `%windir%` установленной системы |
 | `tools/Build-Unattend.ps1` | Рендер шаблона → `dist/autounattend.xml` (UTF-8 with BOM) |
 | `tools/Test-Unattend.ps1` | Проверка XML и сверка с реальной флешкой |
 | `tools/Deploy-ToUsb.ps1` | Поиск флешки по метке тома и раскладка файлов |
@@ -70,8 +70,9 @@ notepad .\config\settings.psd1
 - **specialize** — имя компьютера, часовой пояс, владелец, `BypassNRO`.
 - **oobeSystem** — язык и раскладки, скрытие экранов OOBE, локальная
   учётка-администратор, `net accounts /maxpwage:unlimited`.
-- **после образа** — `SetupComplete.cmd` из `$OEM$`: твики реестра и удаление
-  лишних Appx до первого входа в систему.
+- **после образа** — `SetupComplete.cmd` из `$OEM$`, до первого входа: машинные
+  твики реестра (`HKLM`), удаление лишних Appx и правка хайва `DefaultUser`,
+  из-за которой твики интерфейса наследует каждый новый профиль.
 
 ## Что и куда попадает на флешке
 
@@ -114,5 +115,4 @@ Windows 11 Pro` прямо из `install.wim` (без DISM и прав адми�
 
 - профиль Wi-Fi через `WLANProfile` (ноутбуки) — файл кладётся в `$OEM$`;
 - `AutoLogon` + `FirstLogonCommands` для донастройки под пользователем;
-- твики под пользователя (`HKCU`) через `FirstLogonCommands`: сейчас все
-  изменения машинные (`HKLM`), так как `SetupComplete.cmd` работает от SYSTEM.
+- закрепления на панели задач через `LayoutModification.xml` (провижининг).
