@@ -31,7 +31,7 @@
 Быстрая проверка из репозитория:
 
 ```powershell
-.\tools\Test-Unattend.ps1 -DriveLetter E
+python tools\test_unattend.py --drive E
 ```
 
 Должно быть `ошибок 0`, а строки про `autounattend.xml` и `SetupComplete.cmd` —
@@ -42,14 +42,14 @@
 Медиа (`install.wim`, `boot`, `efi`) не трогаем — только свои файлы:
 
 ```powershell
-.\tools\Build-Unattend.ps1
-.\tools\Test-Unattend.ps1 -DriveLetter E
-.\tools\Deploy-ToUsb.ps1 -WhatIf     # посмотреть, что изменится
-.\tools\Deploy-ToUsb.ps1             # записать
+python tools\build_unattend.py
+python tools\test_unattend.py --drive E
+python tools\deploy_to_usb.py --dry-run    # посмотреть, что изменится
+python tools\deploy_to_usb.py             # записать
 ```
 
 Полное пересоздание флешки (например, новый ISO через Rufus) требует повторить
-`Deploy-ToUsb.ps1` — Rufus стирает всё, включая наши файлы.
+`deploy_to_usb.py` — Rufus стирает всё, включая наши файлы.
 
 ## 3. Загрузиться с флешки
 
@@ -108,7 +108,7 @@
 |---|---|---|
 | Установщик не видит диск | Intel RST/VMD, нет драйвера | положить драйвер в `payload/winpe-drivers/`, задеплоить; либо «Загрузить драйвер» на экране выбора диска; либо переключить контроллер на AHCI |
 | Флешка не грузится | Secure Boot, CSM, выбран legacy-пункт | выключить Secure Boot, включить UEFI Only, выбрать пункт с `UEFI:` |
-| Установка идёт с диалогами | `autounattend.xml` не в корне, или конфликтует `$OEM$\$$\Panther\unattend.xml` | проверить корень флешки, запустить `Deploy-ToUsb.ps1` — он переименует конфликтный файл |
+| Установка идёт с диалогами | `autounattend.xml` не в корне, или конфликтует `$OEM$\$$\Panther\unattend.xml` | проверить корень флешки, запустить `deploy_to_usb.py` — он переименует конфликтный файл |
 | OOBE требует сеть и учётку Microsoft | `BypassNRO` не работает в 24H2+ | `Shift+F10` → `start ms-cxh:localonly` |
 | После установки нет интернета | нет драйвера сетевого адаптера | тетеринг с телефона по USB, либо драйвер в `payload/oem/$1/Drivers/` |
 | Стёрся не тот диск | `DiskID 0` оказался другим накопителем | до установки проверить `Shift+F10` → `diskpart` → `list disk` |
@@ -118,5 +118,5 @@
 
 Флешка не меняется — просто загрузитесь с неё снова. Установка снова сотрёт
 диск 0 и создаст чистую систему. Чтобы изменить настройки (редакция, диск,
-часовой пояс, список приложений), правьте `config/settings.psd1` и `payload/`,
-затем `Build` → `Deploy`.
+часовой пояс, список приложений), правьте `config/settings.toml` и `payload/`,
+затем `build_unattend.py` → `deploy_to_usb.py`.

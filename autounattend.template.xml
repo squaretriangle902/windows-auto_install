@@ -2,7 +2,7 @@
 <!-- ==========================================================================
      Шаблон answer-файла для автоматической установки Windows 11 (UEFI/GPT).
      Источник правды. НЕ правьте dist\autounattend.xml вручную — он перезаписывается
-     сборкой. Значения токенов {{...}} берутся из config\settings.psd1.
+     сборкой. Значения токенов {{...}} берутся из config\settings.toml.
      ========================================================================== -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend">
 
@@ -81,7 +81,7 @@
         <WillShowUI>Never</WillShowUI>
       </DynamicUpdate>
 
-      <!-- Выбор редакции без диалога. Индексы — см. config\settings.psd1 -->
+      <!-- Выбор редакции без диалога. Индексы — см. config\settings.toml -->
       <ImageInstall>
         <OSImage>
           <InstallFrom>
