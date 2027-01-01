@@ -86,7 +86,11 @@ UTC+04:00, DST поддерживается). В более старых сбо�
 | Куда положить в `payload/oem/` | Куда попадёт на целевой системе |
 |---|---|
 | `$$\Setup\Scripts\МойСкрипт.ps1` | `%windir%\Setup\Scripts\МойСкрипт.ps1` |
-| `$1\Drivers\...` | `C:\Drivers\...` |
+| `$1\Drivers\<vendor>\*.inf` | `C:\Drivers\...` — ставится `pnputil /add-driver /subdirs /install` |
+
+Драйверы для WinPE (видимость диска при Intel RST/VMD) кладутся не в `payload/oem`,
+а в `payload/winpe-drivers/`: деплой копирует их в `$WinPEDriver$` в корне медиа,
+откуда Setup загружает `*.inf` автоматически.
 
 Запуск своих шагов добавляйте в `payload/oem/$$/Setup/Scripts/SetupComplete.cmd`
 (выполняется один раз, от имени SYSTEM, до первого входа).

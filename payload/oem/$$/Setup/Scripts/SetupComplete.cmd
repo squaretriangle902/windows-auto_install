@@ -47,5 +47,12 @@ if exist "%SystemRoot%\SysWOW64\OneDriveSetup.exe" (
     echo [%DATE% %TIME%] removed SysWOW64\OneDriveSetup.exe>>"%SCRIPTS%setup-complete.log"
 )
 
+rem --- Install drivers shipped in the payload. The folder sources\$OEM$\$1\Drivers
+rem --- arrives as C:\Drivers and covers Wi-Fi, chipset and touchpad before logon.
+if exist "%SystemDrive%\Drivers" (
+    echo [%DATE% %TIME%] pnputil install from C:\Drivers>>"%SCRIPTS%setup-complete.log"
+    pnputil.exe /add-driver "%SystemDrive%\Drivers\*.inf" /subdirs /install >>"%SCRIPTS%setup-complete.log" 2>&1
+)
+
 echo [%DATE% %TIME%] done>>"%SCRIPTS%setup-complete.log"
 endlocal

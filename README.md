@@ -31,6 +31,8 @@ autounattend.template.xml  +  config/settings.psd1
 | `config/settings.psd1` | Все изменяемые значения: диск, редакция, учётка, языки, часовой пояс |
 | `payload/oem/` | Доработки, копируемые в `sources\$OEM$` на медиа |
 | `payload/oem/$$/Setup/Scripts/` | `SetupComplete.cmd` + `10-tweaks.reg` (HKLM), `20-remove-appx.ps1`, `30-user-tweaks.reg` (хайв DefaultUser). `$$` → `%windir%` установленной системы |
+| `payload/winpe-drivers/` | Драйверы для WinPE (Intel RST/VMD и подобное) → `$WinPEDriver$` в корне медиа |
+| `payload/oem/$1/Drivers/` | Драйверы для установленной системы → `C:\Drivers`, ставятся `pnputil` в `SetupComplete.cmd` |
 | `tools/Build-Unattend.ps1` | Рендер шаблона → `dist/autounattend.xml` (UTF-8 with BOM) |
 | `tools/Test-Unattend.ps1` | Проверка XML и сверка с реальной флешкой |
 | `tools/Deploy-ToUsb.ps1` | Поиск флешки по метке тома и раскладка файлов |
@@ -71,19 +73,26 @@ notepad .\config\settings.psd1
 - **oobeSystem** — язык и раскладки, скрытие экранов OOBE, локальная
   учётка-администратор, `net accounts /maxpwage:unlimited`.
 - **после образа** — `SetupComplete.cmd` из `$OEM$`, до первого входа: машинные
-  твики реестра (`HKLM`), удаление лишних Appx и правка хайва `DefaultUser`,
-  из-за которой твики интерфейса наследует каждый новый профиль.
+  твики реестра (`HKLM`), удаление лишних Appx, правка хайва `DefaultUser`
+  (твики интерфейса наследует каждый новый профиль) и установка драйверов
+  из `C:\Drivers` через `pnputil`.
+- **драйверы для установщика** — `$WinPEDriver$` в корне медиа: оттуда Setup
+  сам подгружает `*.inf`, что решает проблему «не вижу диск» при Intel RST/VMD.
 
 ## Что и куда попадает на флешке
 
 ```
 <флешка>\autounattend.xml                        <- dist\autounattend.xml
 <флешка>\sources\$OEM$\$$\Setup\Scripts\*        <- payload\oem\$$\Setup\Scripts\
-<флешка>\sources\$OEM$\$1\*                      <- payload\oem\$1\  (в корень C:)
+<флешка>\sources\$OEM$\$1\Drivers\*              <- payload\oem\$1\Drivers\  (→ C:\Drivers)
+<флешка>\$WinPEDriver$\*                         <- payload\winpe-drivers\    (драйверы для WinPE)
 ```
 
 `$OEM$\$$\` копируется в `%windir%`, `$OEM$\$1\` — в корень системного диска.
-Каталог `payload/oem/$1/` создаётся по мере надобности.
+Пустые каталоги в git не хранятся, поэтому в `payload/winpe-drivers/` и
+`payload/oem/$1/Drivers/` лежат только заглушки `.gitkeep` — деплой их
+пропускает. Скопируйте туда нужные `*.inf`/`*.sys`/`*.cat`, и они уедут на
+носитель при следующем `Deploy-ToUsb.ps1`.
 
 ## Требования
 

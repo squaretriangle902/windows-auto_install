@@ -7,9 +7,13 @@
     из config\settings.psd1. Перед копированием проверяется, что перед нами
     действительно медиа Windows 11 (sources\install.wim, efi\boot\bootx64.efi).
 
+    Копируются три дерева:
+      payload\oem            -> <медиа>\sources\$OEM$   (SetupComplete.cmd и твики)
+      payload\winpe-drivers  -> <медиа>\$WinPEDriver$    (драйверы для WinPE)
+    Файлы-заглушки .gitkeep пропускаются.
+
 .PARAMETER TargetRoot
-    Полный путь к корню медиа. Для тестов и нестандартных случаев
-    (например, смонтированный ISO).
+    Полный путь к корню медиа. Для тестов и нестандартных случаев.
 
 .PARAMETER Force
     Разрешить запись в НЕ съёмный диск.
@@ -18,7 +22,6 @@
     .\tools\Deploy-ToUsb.ps1 -WhatIf
     .\tools\Deploy-ToUsb.ps1
     .\tools\Deploy-ToUsb.ps1 -DriveLetter E
-    .\tools\Deploy-ToUsb.ps1 -TargetRoot C:\dev\_deploytest -Force
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -69,6 +72,33 @@ function Resolve-Target {
     return $match[0].Name
 }
 
+# Копирует дерево файлов по одному, чтобы пропускать .gitkeep и показывать,
+# что именно легло на носитель.
+function Copy-PayloadTree {
+    param(
+        [Parameter(Mandatory = $true)][string] $Source,
+        [Parameter(Mandatory = $true)][string] $Destination
+    )
+
+    if (-not (Test-Path -LiteralPath $Source)) { return 0 }
+
+    $files = @(Get-ChildItem -LiteralPath $Source -Recurse -File | Where-Object { $_.Name -ne '.gitkeep' })
+    if ($files.Count -eq 0) { return 0 }
+
+    foreach ($file in $files) {
+        $relative = $file.FullName.Substring($Source.Length).TrimStart('\')
+        $targetFile = Join-Path $Destination $relative
+        $targetDir = Split-Path -Parent $targetFile
+        if (-not (Test-Path -LiteralPath $targetDir)) {
+            $null = New-Item -ItemType Directory -Path $targetDir -Force
+        }
+        Copy-Item -LiteralPath $file.FullName -Destination $targetFile -Force
+        Write-Host ('      ' + $relative)
+    }
+
+    return $files.Count
+}
+
 # ============================ сборка ============================
 if (-not $SkipBuild) {
     $buildScript = Join-Path $PSScriptRoot 'Build-Unattend.ps1'
@@ -102,30 +132,22 @@ if (-not $isRemovable -and -not $Force) {
     throw ('Цель ' + $target + ' не является съёмным диском. Если это осознанно, повторите с -Force.')
 }
 
-$oemSource = Join-Path $repoRoot 'payload\oem'
-$oemTarget = $target + 'sources\$OEM$'
+$oemTarget  = $target + 'sources\$OEM$'
+$winPeTarget = $target + '$WinPEDriver$'
 
 # ============================ деплой ============================
-if ($PSCmdlet.ShouldProcess($target, 'Развернуть autounattend.xml и $OEM$ payload')) {
+if ($PSCmdlet.ShouldProcess($target, 'Развернуть autounattend.xml, $OEM$ payload и драйверы WinPE')) {
 
     Copy-Item -LiteralPath $answerFile -Destination ($target + 'autounattend.xml') -Force
     Write-Host ('  + ' + $target + 'autounattend.xml')
 
-    if (Test-Path -LiteralPath $oemSource) {
-        if (-not (Test-Path -LiteralPath $oemTarget)) {
-            $null = New-Item -ItemType Directory -Path $oemTarget
-        }
-        Copy-Item -Path (Join-Path $oemSource '*') -Destination $oemTarget -Recurse -Force
+    $oemCount = Copy-PayloadTree -Source (Join-Path $repoRoot 'payload\oem') -Destination $oemTarget
+    if ($oemCount -gt 0) { Write-Host ('  + ' + $oemTarget + ' (' + $oemCount + ' файл(ов))') }
+    else { Write-Host '  ~ payload\oem пуст — копировать нечего' }
 
-        $files = @(Get-ChildItem -LiteralPath $oemSource -Recurse -File)
-        Write-Host ('  + ' + $oemTarget + ' (' + $files.Count + ' файл(ов))')
-        foreach ($file in $files) {
-            Write-Host ('      ' + $file.FullName.Substring($oemSource.Length))
-        }
-    }
-    else {
-        Write-Host '  payload\oem отсутствует — копировать нечего'
-    }
+    $winPeCount = Copy-PayloadTree -Source (Join-Path $repoRoot 'payload\winpe-drivers') -Destination $winPeTarget
+    if ($winPeCount -gt 0) { Write-Host ('  + ' + $winPeTarget + ' (' + $winPeCount + ' файл(ов))') }
+    else { Write-Host '  ~ payload\winpe-drivers пуст — драйверы для WinPE не добавлены' }
 
     # $OEM$\$$\Panther\unattend.xml перекрывает specialize/oobeSystem из autounattend.xml
     $legacy = $oemTarget + '\$$\Panther\unattend.xml'
