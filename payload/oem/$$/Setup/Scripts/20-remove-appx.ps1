@@ -36,6 +36,7 @@ $patterns = @(
 
     # Utilities nobody asked for
     'Microsoft.GetHelp*'
+    'MicrosoftCorporationII.QuickAssist*'      # Quick Assist (remote help)
     'Microsoft.PowerAutomateDesktop*'
     'Microsoft.Windows.DevHome*'
     'Microsoft.StartExperiencesApp*'
