@@ -32,5 +32,20 @@ if exist "%SCRIPTS%30-user-tweaks.reg" (
     )
 )
 
+rem --- Remove the OneDrive per-user installer stub, so a new profile never
+rem --- offers OneDrive and the client cannot install itself afterwards.
+if exist "%SystemRoot%\System32\OneDriveSetup.exe" (
+    takeown /f "%SystemRoot%\System32\OneDriveSetup.exe" >nul 2>&1
+    icacls "%SystemRoot%\System32\OneDriveSetup.exe" /grant "*S-1-5-32-544:F" >nul 2>&1
+    del /f /q "%SystemRoot%\System32\OneDriveSetup.exe" >>"%SCRIPTS%setup-complete.log" 2>&1
+    echo [%DATE% %TIME%] removed System32\OneDriveSetup.exe>>"%SCRIPTS%setup-complete.log"
+)
+if exist "%SystemRoot%\SysWOW64\OneDriveSetup.exe" (
+    takeown /f "%SystemRoot%\SysWOW64\OneDriveSetup.exe" >nul 2>&1
+    icacls "%SystemRoot%\SysWOW64\OneDriveSetup.exe" /grant "*S-1-5-32-544:F" >nul 2>&1
+    del /f /q "%SystemRoot%\SysWOW64\OneDriveSetup.exe" >>"%SCRIPTS%setup-complete.log" 2>&1
+    echo [%DATE% %TIME%] removed SysWOW64\OneDriveSetup.exe>>"%SCRIPTS%setup-complete.log"
+)
+
 echo [%DATE% %TIME%] done>>"%SCRIPTS%setup-complete.log"
 endlocal

@@ -24,3 +24,10 @@ Windows Registry Editor Version 5.00
 ; Delete these two lines if you want device encryption enabled by default.
 [HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\BitLocker]
 "PreventDeviceEncryption"=dword:00000001
+
+; OneDrive: block sync entirely - Group Policy "Prevent the usage of OneDrive
+; for file storage". Belt and braces: the appx stubs are removed by
+; 20-remove-appx.ps1 and the per-user installer stub is deleted by
+; SetupComplete.cmd, so a new profile never sees OneDrive at all.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\OneDrive]
+"DisableFileSyncNGSC"=dword:00000001
