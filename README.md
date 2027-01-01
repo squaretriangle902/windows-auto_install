@@ -36,6 +36,7 @@ autounattend.template.xml  +  config/settings.psd1
 | `tools/Build-Unattend.ps1` | Рендер шаблона → `dist/autounattend.xml` (UTF-8 with BOM) |
 | `tools/Test-Unattend.ps1` | Проверка XML и сверка с реальной флешкой |
 | `tools/Deploy-ToUsb.ps1` | Поиск флешки по метке тома и раскладка файлов |
+| `docs/usage.md` | Инструкция по использованию флешки: загрузка, ход установки, что проверить после |
 | `docs/settings-reference.md` | Справка по токенам и допустимым значениям |
 | `docs/troubleshooting.md` | Грабли: `BypassNRO`, `disk 0`, `$OEM$`, Secure Boot |
 | `dist/` | Результат сборки, в git не попадает |
@@ -62,6 +63,9 @@ notepad .\config\settings.psd1
 `settings.psd1`. Если меток несколько или нужен конкретный диск:
 `-DriveLetter E`. Для теста без флешки — `-TargetRoot <путь> -Force`,
 для смонтированного ISO — так же.
+
+Дальше — инструкция по самой установке: **`docs/usage.md`** (загрузка с флешки,
+что произойдёт по шагам, что проверить после, разбор типовых сбоев).
 
 ## Что делает answer-файл
 
