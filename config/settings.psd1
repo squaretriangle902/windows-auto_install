@@ -24,14 +24,13 @@
     # ===== specialize =====
     # '*' = случайное имя компьютера
     ComputerName      = '*'
-    TimeZone          = 'Russian Standard Time'
+    TimeZone          = 'Saratov Standard Time'
     Organization      = 'Denis'
 
     # ===== Локальная учётная запись =====
+    # Пароль намеренно не задаётся: учётная запись создаётся без пароля,
+    # вход выполняется без ввода пароля. Сетевой вход (RDP/SMB) с пустым
+    # паролем по умолчанию запрещён политикой LimitBlankPasswordUse.
     UserName          = 'Denis'
     UserDisplayName   = 'Denis'
-    # PasswordPlainText = $true  -> пароль в открытом виде (легко править)
-    # PasswordPlainText = $false -> пароль в Base64 (маскировка, не шифрование)
-    UserPassword      = 'Password'
-    PasswordPlainText = $true
 }

@@ -201,10 +201,7 @@
             <Name>{{UserName}}</Name>
             <DisplayName>{{UserDisplayName}}</DisplayName>
             <Group>Administrators</Group>
-            <Password>
-              <Value>{{PasswordValue}}</Value>
-              <PlainText>{{PasswordPlainText}}</PlainText>
-            </Password>
+            <!-- Пароль не задаётся: учётная запись создаётся без пароля -->
           </LocalAccount>
         </LocalAccounts>
       </UserAccounts>

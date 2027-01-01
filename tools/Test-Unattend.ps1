@@ -140,8 +140,8 @@ $wipeNode = $doc.SelectSingleNode('//u:settings[@pass="windowsPE"]//u:DiskConfig
 if ($null -ne $wipeNode -and $wipeNode.InnerText -eq 'true') {
     Add-Warning 'WillWipeDisk=true: все данные на диске из DiskID будут уничтожены'
 }
-if ($raw -match '<PlainText>true</PlainText>') {
-    Add-Warning 'Пароль учётной записи лежит в файле открытым текстом (PasswordPlainText = $true)'
+if ($raw -notmatch '<Password>') {
+    Add-Warning 'Учётная запись создаётся без пароля: локальный вход без ввода пароля, Windows может предложить настроить PIN'
 }
 
 # ============================ сверка с медиа ============================

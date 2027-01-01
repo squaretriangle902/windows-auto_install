@@ -95,8 +95,9 @@ notepad .\config\settings.psd1
 
 - `WillWipeDisk=true` **уничтожает все данные** на диске с номером `DiskNumber`.
   Номер `0` не гарантированно системный SSD.
-- Пароль локальной учётки хранится в answer-файле. С `PasswordPlainText = $false`
-  он кодируется в Base64 — это маскировка, а не шифрование.
+- Учётная запись создаётся **без пароля** (намеренно). Локальный вход без пароля
+  работает; сетевой (RDP/SMB) с пустым паролем по умолчанию запрещён политикой
+  `LimitBlankPasswordUse` — пароль задаётся позже командой `net user Denis *`.
 - Язык интерфейса ограничен языками медиа (`sources\lang.ini`).
   `Test-Unattend.ps1 -DriveLetter X` проверяет это автоматически.
 - `HideLocalAccountScreen` действует только в Windows Server; в клиентской
@@ -113,5 +114,5 @@ Windows 11 Pro` прямо из `install.wim` (без DISM и прав адми�
 
 - профиль Wi-Fi через `WLANProfile` (ноутбуки) — файл кладётся в `$OEM$`;
 - `AutoLogon` + `FirstLogonCommands` для донастройки под пользователем;
-- удаление `C:\Windows\Panther\unattend.xml` в `FirstLogonCommands`
-  (в нём пароль в Base64; Setup удаляет его сам, если не включено сохранение).
+- твики под пользователя (`HKCU`) через `FirstLogonCommands`: сейчас все
+  изменения машинные (`HKLM`), так как `SetupComplete.cmd` работает от SYSTEM.

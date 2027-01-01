@@ -20,8 +20,10 @@
 | `Organization` | `{{Organization}}` | `Denis` | Owner/Organization в answer-файле |
 | `UserName` | `{{UserName}}` | `Denis` | Имя локальной учётной записи |
 | `UserDisplayName` | `{{UserDisplayName}}` | `Denis` | Отображаемое имя |
-| `UserPassword` | `{{PasswordValue}}` | `Password` | Пароль |
-| `PasswordPlainText` | `{{PasswordPlainText}}` | `$true` | `$true` — открытым текстом, `$false` — Base64 |
+
+
+Пароль не задаётся: учётная запись создаётся без пароля, токены
+`{{PasswordValue}}` и `{{PasswordPlainText}}` из шаблона удалены.
 
 ## Индексы редакций в `sources\install.wim`
 
@@ -64,6 +66,7 @@
 |---|---|
 | Калининград (UTC+2) | `Kaliningrad Standard Time` |
 | Москва (UTC+3) | `Russian Standard Time` |
+| Саратов (UTC+4) | `Saratov Standard Time` |
 | Самара (UTC+4) | `Russia Time Zone 3` |
 | Екатеринбург (UTC+5) | `Ekaterinburg Standard Time` |
 | Омск (UTC+6) | `Omsk Standard Time` |
@@ -73,6 +76,10 @@
 | Владивосток (UTC+10) | `Vladivostok Standard Time` |
 | Магадан (UTC+11) | `Magadan Standard Time` |
 | Камчатка (UTC+12) | `Russia Time Zone 11` |
+
+`Saratov Standard Time` есть в Windows 11 24H2+ (проверено на 26300:
+UTC+04:00, DST поддерживается). В более старых сборках этой зоны может не
+быть — тогда используйте `Russia Time Zone 3` (тот же UTC+4).
 
 ## Как добавить свои файлы в установку
 

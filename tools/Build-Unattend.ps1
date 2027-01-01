@@ -27,15 +27,6 @@ $ErrorActionPreference = 'Stop'
 $config   = Import-PowerShellDataFile -Path (Resolve-Path -LiteralPath $ConfigPath).Path
 $template = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $TemplatePath).Path)
 
-if ($config.PasswordPlainText) {
-    $passwordValue = [string] $config.UserPassword
-    $plainTextFlag = 'true'
-}
-else {
-    $passwordValue = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes([string] $config.UserPassword))
-    $plainTextFlag = 'false'
-}
-
 $tokens = [ordered] @{
     UILanguage        = $config.UILanguage
     SystemLocale      = $config.SystemLocale
@@ -49,8 +40,6 @@ $tokens = [ordered] @{
     TimeZone          = $config.TimeZone
     UserName          = $config.UserName
     UserDisplayName   = $config.UserDisplayName
-    PasswordValue     = $passwordValue
-    PasswordPlainText = $plainTextFlag
 }
 
 $result = $template
