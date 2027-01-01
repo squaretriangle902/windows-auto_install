@@ -1,0 +1,86 @@
+﻿# Справка по настройкам
+
+Все значения задаются в `config/settings.psd1` и подставляются в шаблон
+токенами вида `{{Token}}` при запуске `tools/Build-Unattend.ps1`.
+
+## Параметры
+
+| Ключ | Токен | Значение по умолчанию | Комментарий |
+|---|---|---|---|
+| `MediaLabel` | — | `Win11_26H2` | Метка тома флешки для авто-поиска цели деплоя |
+| `DiskNumber` | `{{DiskNumber}}` | `0` | Номер диска, который будет **полностью очищен** |
+| `ImageIndex` | `{{ImageIndex}}` | `6` | Редакция из `sources\install.wim` (см. таблицу ниже) |
+| `ProductKey` | `{{ProductKey}}` | `VK7JG-NPHTM-C97JM-9MPGT-3V66T` | Generic-ключ: задаёт редакцию, не активирует |
+| `UILanguage` | `{{UILanguage}}` | `en-US` | **Обязан** совпадать с `sources\lang.ini` |
+| `SystemLocale` | `{{SystemLocale}}` | `en-US` | Язык системных сообщений ядра |
+| `UserLocale` | `{{UserLocale}}` | `ru-RU` | Форматы даты/чисел/валюты пользователя |
+| `InputLocales` | `{{InputLocales}}` | `0409:00000409;0419:00000419` | Раскладки: `язык:раскладка`, через `;` |
+| `ComputerName` | `{{ComputerName}}` | `*` | `*` = случайное `DESKTOP-XXXXXXX`, либо литерал |
+| `TimeZone` | `{{TimeZone}}` | `Russian Standard Time` | Имя зоны Windows, не `UTC+3` |
+| `Organization` | `{{Organization}}` | `Denis` | Owner/Organization в answer-файле |
+| `UserName` | `{{UserName}}` | `Denis` | Имя локальной учётной записи |
+| `UserDisplayName` | `{{UserDisplayName}}` | `Denis` | Отображаемое имя |
+| `UserPassword` | `{{PasswordValue}}` | `Password` | Пароль |
+| `PasswordPlainText` | `{{PasswordPlainText}}` | `$true` | `$true` — открытым текстом, `$false` — Base64 |
+
+## Индексы редакций в `sources\install.wim`
+
+Для текущей медиа (build 26300, 11 образов):
+
+| Индекс | Редакция |
+|---|---|
+| 1 | Windows 11 Home |
+| 2 | Windows 11 Home N |
+| 3 | Windows 11 Home Single Language |
+| 4 | Windows 11 Education |
+| 5 | Windows 11 Education N |
+| **6** | **Windows 11 Pro** |
+| 7 | Windows 11 Pro N |
+| 8 | Windows 11 Pro Education |
+| 9 | Windows 11 Pro Education N |
+| 10 | Windows 11 Pro for Workstations |
+| 11 | Windows 11 Pro N for Workstations |
+
+Список читается скриптом напрямую из XML-манифеста WIM, поэтому
+`Test-Unattend.ps1 -DriveLetter X` показывает реальное имя для выбранного
+индекса и падает, если индекса нет.
+
+## Раскладки клавиатуры
+
+Формат `<LCID языка>:<ID раскладки>`:
+
+| Код | Что это |
+|---|---|
+| `0409:00000409` | Английский (США), US |
+| `0419:00000419` | Русский, стандартная раскладка |
+| `0409:00000409;0419:00000419` | Английский первым, русский вторым |
+
+Раскладка не требует наличия языкового пакета: файлы `kbd*.dll` входят в
+базовый образ. А вот `UILanguage = ru-RU` потребует языковой пакет в медиа.
+
+## Часовые пояса (Россия)
+
+| Зона | Значение |
+|---|---|
+| Калининград (UTC+2) | `Kaliningrad Standard Time` |
+| Москва (UTC+3) | `Russian Standard Time` |
+| Самара (UTC+4) | `Russia Time Zone 3` |
+| Екатеринбург (UTC+5) | `Ekaterinburg Standard Time` |
+| Омск (UTC+6) | `Omsk Standard Time` |
+| Красноярск (UTC+7) | `North Asia Standard Time` |
+| Иркутск (UTC+8) | `North Asia East Standard Time` |
+| Якутск (UTC+9) | `Yakutsk Standard Time` |
+| Владивосток (UTC+10) | `Vladivostok Standard Time` |
+| Магадан (UTC+11) | `Magadan Standard Time` |
+| Камчатка (UTC+12) | `Russia Time Zone 11` |
+
+## Как добавить свои файлы в установку
+
+| Куда положить в `payload/oem/` | Куда попадёт на целевой системе |
+|---|---|
+| `$$\Setup\Scripts\МойСкрипт.ps1` | `%windir%\Setup\Scripts\МойСкрипт.ps1` |
+| `$1\Drivers\...` | `C:\Drivers\...` |
+
+Запуск своих шагов добавляйте в `payload/oem/$$/Setup/Scripts/SetupComplete.cmd`
+(выполняется один раз, от имени SYSTEM, до первого входа).
+Для твиков под пользователем используйте `FirstLogonCommands` в шаблоне.

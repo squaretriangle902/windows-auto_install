@@ -1,0 +1,26 @@
+Windows Registry Editor Version 5.00
+
+; Machine-wide tweaks, applied once during Setup.
+; SetupComplete.cmd runs as SYSTEM, so HKCU is not available here.
+; For per-user tweaks use FirstLogonCommands in autounattend.template.xml.
+
+; Long file paths (>260 chars) for classic Win32 applications
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem]
+"LongPathsEnabled"=dword:00000001
+
+; No silent download/install of suggested apps and games
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent]
+"DisableWindowsConsumerFeatures"=dword:00000001
+
+; Fast startup off (cleaner shutdown, dual-boot friendly)
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power]
+"HiberbootEnabled"=dword:00000000
+
+; AutoPlay / AutoRun off
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer]
+"NoDriveTypeAutoRun"=dword:000000ff
+
+; Do not auto-enable BitLocker device encryption on a fresh install.
+; Delete these two lines if you want device encryption enabled by default.
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\BitLocker]
+"PreventDeviceEncryption"=dword:00000001

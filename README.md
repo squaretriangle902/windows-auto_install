@@ -1,0 +1,117 @@
+﻿# windows-auto-install
+
+Автоматическая установка Windows 11 с загрузочной флешки: answer-файл,
+постустановочные доработки и автоматизация их развёртывания.
+
+**Этот репозиторий — единственный источник правды.** Флешка является только
+целью деплоя: её перезаписывает Rufus при обновлении медиа, поэтому история
+изменений живёт здесь.
+
+Текущая целевая сборка Windows 11 — **26300**, медиа: GPT + UEFI, NTFS
+(Rufus, схема UEFI:NTFS), метка тома `Win11_26H2`.
+
+## Поток работы
+
+```
+autounattend.template.xml  +  config/settings.psd1
+              |
+              v  tools/Build-Unattend.ps1
+      dist/autounattend.xml        (генерируется, в git не попадает)
+              |
+              v  tools/Deploy-ToUsb.ps1
+   флешка:  \autounattend.xml
+            \sources\$OEM$\$$\Setup\Scripts\*.cmd|*.reg|*.ps1
+```
+
+## Структура
+
+| Путь | Назначение |
+|---|---|
+| `autounattend.template.xml` | Шаблон answer-файла с токенами `{{...}}`. Правки вносим сюда |
+| `config/settings.psd1` | Все изменяемые значения: диск, редакция, учётка, языки, часовой пояс |
+| `payload/oem/` | Доработки, копируемые в `sources\$OEM$` на медиа |
+| `payload/oem/$$/Setup/Scripts/` | `SetupComplete.cmd` + скрипты. `$$` → `%windir%` установленной системы |
+| `tools/Build-Unattend.ps1` | Рендер шаблона → `dist/autounattend.xml` (UTF-8 with BOM) |
+| `tools/Test-Unattend.ps1` | Проверка XML и сверка с реальной флешкой |
+| `tools/Deploy-ToUsb.ps1` | Поиск флешки по метке тома и раскладка файлов |
+| `docs/settings-reference.md` | Справка по токенам и допустимым значениям |
+| `docs/troubleshooting.md` | Грабли: `BypassNRO`, `disk 0`, `$OEM$`, Secure Boot |
+| `dist/` | Результат сборки, в git не попадает |
+
+## Быстрый старт
+
+```powershell
+# 1. Подправить значения под себя
+notepad .\config\settings.psd1
+
+# 2. Собрать answer-файл
+.\tools\Build-Unattend.ps1
+
+# 3. Проверить: сначала сам файл, затем сверка с флешкой
+.\tools\Test-Unattend.ps1
+.\tools\Test-Unattend.ps1 -DriveLetter E
+
+# 4. Разложить на флешку (сначала примерка)
+.\tools\Deploy-ToUsb.ps1 -WhatIf
+.\tools\Deploy-ToUsb.ps1
+```
+
+`Deploy-ToUsb.ps1` без параметров находит флешку по метке тома из
+`settings.psd1`. Если меток несколько или нужен конкретный диск:
+`-DriveLetter E`. Для теста без флешки — `-TargetRoot <путь> -Force`,
+для смонтированного ISO — так же.
+
+## Что делает answer-файл
+
+- **windowsPE** — без диалогов: разметка диска (ESP 300 МБ + MSR + остальное
+  под `C:`, полное стирание), установка образа с заданным индексом,
+  generic-ключ редакции, `DynamicUpdate` выключен, `LabConfig`-обход проверок
+  TPM / Secure Boot / RAM / CPU.
+- **specialize** — имя компьютера, часовой пояс, владелец, `BypassNRO`.
+- **oobeSystem** — язык и раскладки, скрытие экранов OOBE, локальная
+  учётка-администратор, `net accounts /maxpwage:unlimited`.
+- **после образа** — `SetupComplete.cmd` из `$OEM$`: твики реестра и удаление
+  лишних Appx до первого входа в систему.
+
+## Что и куда попадает на флешке
+
+```
+<флешка>\autounattend.xml                        <- dist\autounattend.xml
+<флешка>\sources\$OEM$\$$\Setup\Scripts\*        <- payload\oem\$$\Setup\Scripts\
+<флешка>\sources\$OEM$\$1\*                      <- payload\oem\$1\  (в корень C:)
+```
+
+`$OEM$\$$\` копируется в `%windir%`, `$OEM$\$1\` — в корень системного диска.
+Каталог `payload/oem/$1/` создаётся по мере надобности.
+
+## Требования
+
+- Windows 10/11 на машине сборки, PowerShell 5.1+;
+- git;
+- флешка с распакованным ISO Windows 11: `sources\install.wim`,
+  `sources\boot.wim`, `efi\boot\bootx64.efi`, `bootmgr`.
+
+## Предупреждения
+
+- `WillWipeDisk=true` **уничтожает все данные** на диске с номером `DiskNumber`.
+  Номер `0` не гарантированно системный SSD.
+- Пароль локальной учётки хранится в answer-файле. С `PasswordPlainText = $false`
+  он кодируется в Base64 — это маскировка, а не шифрование.
+- Язык интерфейса ограничен языками медиа (`sources\lang.ini`).
+  `Test-Unattend.ps1 -DriveLetter X` проверяет это автоматически.
+- `HideLocalAccountScreen` действует только в Windows Server; в клиентской
+  Win11 этот параметр игнорируется и в шаблон не включён.
+
+## Проверено
+
+`Build-Unattend.ps1`, `Test-Unattend.ps1` и `Deploy-ToUsb.ps1` прогнаны на
+текущей медиа: сборка даёт валидный XML, тест находит `ImageIndex 6 =
+Windows 11 Pro` прямо из `install.wim` (без DISM и прав администратора) и
+подтверждает, что `en-US` есть в `sources\lang.ini`.
+
+## Идеи на потом
+
+- профиль Wi-Fi через `WLANProfile` (ноутбуки) — файл кладётся в `$OEM$`;
+- `AutoLogon` + `FirstLogonCommands` для донастройки под пользователем;
+- удаление `C:\Windows\Panther\unattend.xml` в `FirstLogonCommands`
+  (в нём пароль в Base64; Setup удаляет его сам, если не включено сохранение).
